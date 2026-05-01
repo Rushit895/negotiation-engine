@@ -1,0 +1,24 @@
+# Root .gitignore for Negotiation Engine
+
+# Node modules
+node_modules/
+**/node_modules/
+
+# Backend specific
+backend/.env
+backend/prisma/dev.db
+backend/prisma/dev.db-journal
+
+# Frontend specific
+frontend/build/
+frontend/.env*
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS files
+.DS_Store
+Thumbs.db

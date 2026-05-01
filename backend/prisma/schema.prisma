@@ -1,0 +1,97 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  password      String
+  name          String
+  role          String   // 'BUYER' or 'VENDOR'
+  business      Business?
+  negotiations  Negotiation[] @relation("BuyerNegotiations")
+  orders        Order[]       @relation("BuyerOrders")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Business {
+  id             String   @id @default(uuid())
+  name           String
+  gstNumber      String?  
+  licenseNumber  String?  
+  isVerified     Boolean  @default(false)
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id])
+  products       Product[]
+  negotiations   Negotiation[] @relation("VendorNegotiations")
+  orders         Order[]       @relation("VendorOrders")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Product {
+  id            String   @id @default(uuid())
+  name          String
+  description   String
+  basePrice     Float
+  moq           Int      @default(1)
+  isNegotiable  Boolean  @default(true)
+  businessId    String
+  business      Business @relation(fields: [businessId], references: [id])
+  negotiations  Negotiation[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Negotiation {
+  id            String   @id @default(uuid())
+  productId     String
+  product       Product  @relation(fields: [productId], references: [id])
+  buyerId       String
+  buyer         User     @relation("BuyerNegotiations", fields: [buyerId], references: [id])
+  vendorId      String
+  vendor        Business @relation("VendorNegotiations", fields: [vendorId], references: [id])
+  status        String   @default("OPEN") // OPEN, ACCEPTED, REJECTED, CLOSED
+  currentPrice  Float
+  quantity      Int
+  messages      Message[]
+  order         Order?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Message {
+  id             String      @id @default(uuid())
+  negotiationId  String
+  negotiation    Negotiation @relation(fields: [negotiationId], references: [id])
+  senderId       String
+  content        String
+  offerPrice     Float?      
+  offerQuantity  Int?        
+  type           String      @default("TEXT") // TEXT, OFFER
+  createdAt      DateTime    @default(now())
+}
+
+model Order {
+  id              String      @id @default(uuid())
+  negotiationId   String      @unique
+  negotiation     Negotiation @relation(fields: [negotiationId], references: [id])
+  buyerId         String
+  buyer           User        @relation("BuyerOrders", fields: [buyerId], references: [id])
+  vendorId        String
+  vendor          Business    @relation("VendorOrders", fields: [vendorId], references: [id])
+  totalAmount     Float
+  status          String      @default("PENDING_PAYMENT") // PENDING_PAYMENT, PAID, SHIPPED, COMPLETED
+  paymentIntentId String?     // Stripe Payment Intent ID
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+}
